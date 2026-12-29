@@ -25,6 +25,17 @@ const _rawSkillNames: ReadonlySet<string> = new Set([
 	'Go',
 	'Laravel',
 	'Spring Boot',
+	'Gitblit',
+	'Acunetix',
+	'Jenkins',
+	'Visual Studio Code',
+	'Netbeans',
+	'Swagger',
+	'Postman',
+	'AHM Gen-UI',
+	'Oracle SQL Developer',
+	'Jira',
+	'SonarQube',
 	'NestJS',
 	'Next.js',
 	'Vue.js',
@@ -234,9 +245,9 @@ export function computeOngoingDuration(
 	startLabel: string
 ): string {
 	const now = new Date();
-	const start = new Date(startYear, startMonth);
-	const months =
-		(now.getFullYear() - start.getFullYear()) * 12 + (now.getMonth() - start.getMonth());
+	const currentMonth = now.getMonth() + 1;
+	// Months are numbered 1-12, and the starting month counts as month one.
+	const months = (now.getFullYear() - startYear) * 12 + currentMonth - startMonth + 1;
 	const monthName = now.toLocaleDateString('en-US', { month: 'short' });
 
 	return `${startLabel} ─ ${monthName} ${now.getFullYear()} • ${months} ${months === 1 ? 'Month' : 'Months'}`;
@@ -272,7 +283,7 @@ export const _experiences: ExperienceEntry[] = [
 		skills: _achievedSkills._p
 	},
 	{
-		name: 'PT. Astra Honda Motor',
+		name: 'PT. Astra Honda Motor (Year 1)',
 		title: 'Junior Developer',
 		project: 'AHMAS (AHM Application System), AHM PASTI, AHM Workspace Portal',
 		duration: 'Jul 2025 ─ Jul 2026 • 13 Months',
@@ -280,10 +291,10 @@ export const _experiences: ExperienceEntry[] = [
 		skills: _achievedSkills._t
 	},
 	{
-		name: 'PT. Astra Honda Motor',
+		name: 'PT. Astra Honda Motor (Year 2)',
 		title: 'SADev (System Analyst Developer)',
 		project: 'AHM PASTI',
-		duration: () => computeOngoingDuration(2026, 7, 'Jul 2026'),
+		duration: () => computeOngoingDuration(2026, 7, 'Jul 2026') + ' (Continuing)',
 		descriptionKey: 'content.experience.body.ahm_second.description',
 		skills: _achievedSkills._o
 	}
