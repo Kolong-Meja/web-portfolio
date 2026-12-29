@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { fade } from 'svelte/transition';
 	import { fromAction } from 'svelte/attachments';
 	import { inview } from 'svelte-inview';
 	import { t } from '$lib/translations';
@@ -9,7 +8,7 @@
 	let isInViewed = $state(false);
 
 	const options: Options = {
-		rootMargin: '-15%',
+		rootMargin: '120px 0px',
 		unobserveOnEnter: true
 	};
 
@@ -26,12 +25,12 @@
 	const documentLinks: DocLink[] = [
 		{
 			id: 'cv',
-			link: 'https://drive.google.com/file/d/1Krl0gr29D7ZJWRIc8spswGlYOmdT5TaQ/view?usp=sharing',
+			link: 'https://drive.google.com/file/d/13Bg-44vIzsM--BfSfpGhNx6gp98GtV4e/view?usp=sharing',
 			translationKey: 'about.links.first'
 		},
 		{
 			id: 'certificates',
-			link: 'https://drive.google.com/file/d/1CWNnv7h82f26WPMn-1P-MyjQc07ZHTQf/view?usp=sharing',
+			link: 'https://drive.google.com/file/d/1jhY_f6K1nNBSf1EEZYvAgoJkrkj540-x/view?usp=sharing',
 			translationKey: 'about.links.second'
 		},
 		{
@@ -50,10 +49,9 @@
 	oninview_change={handleChange}
 >
 	<div id="about" class="relative z-10 container mx-auto">
-		{#if isInViewed}
+		<div data-revealed={isInViewed}>
 			<div
 				class="flex min-h-screen flex-col justify-normal space-y-4 lg:flex-row lg:items-center lg:space-x-8 lg:py-24"
-				in:fade={{ duration: 1000 }}
 			>
 				<div class="font-hanken-grotesk flex w-full flex-col space-y-5 pt-16 pb-8">
 					<span aria-hidden="true" class="font-inconsolata px-5 text-xs sm:px-8 sm:text-sm">
@@ -130,7 +128,7 @@
 					{/each}
 				</div>
 			</div>
-		{/if}
+		</div>
 	</div>
 </section>
 

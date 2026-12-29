@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { fade } from 'svelte/transition';
 	import { fromAction } from 'svelte/attachments';
 	import { inview } from 'svelte-inview';
 	import type { ObserverEventDetails, Options } from 'svelte-inview';
@@ -17,7 +16,7 @@
 	let isInViewed = $state(false);
 
 	const inviewOptions: Options = {
-		rootMargin: '-20%',
+		rootMargin: '120px 0px',
 		unobserveOnEnter: true
 	};
 
@@ -50,10 +49,9 @@
 	oninview_change={handleChange}
 >
 	<div id="skill" class="relative container mx-auto">
-		{#if isInViewed}
+		<div data-revealed={isInViewed}>
 			<div
 				class="px-4 py-8 sm:px-5 sm:py-12 md:px-6 md:py-16 lg:px-7 lg:py-20 xl:px-8 xl:py-24"
-				in:fade={{ duration: 800 }}
 			>
 				<div class="mb-8 flex flex-col items-center gap-2 text-center xl:mb-14">
 					<span
@@ -98,7 +96,7 @@
 					</div>
 				</div>
 			</div>
-		{/if}
+		</div>
 	</div>
 </section>
 

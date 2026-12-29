@@ -87,21 +87,36 @@
  */
 html,
 body {
-	overflow-x: hidden;
+	overflow-x: clip;
 	max-width: 100vw;
 	background-color: #000;
 }
 
-#smooth-wrapper {
-	position: relative;
-	width: 100%;
-	height: 100%;
-	overflow: hidden;
+#smooth-content > section {
+	scroll-margin-top: 4rem;
 }
 
-#smooth-content {
-	overflow: visible;
-	width: 100%;
+/* Reserve section height before the first scroll, including direct navigation. */
+@media (prefers-reduced-motion: no-preference) {
+	[data-revealed='false']:not(:focus-within) {
+		opacity: 0;
+	}
+
+	[data-revealed='false'] .skills-group,
+	[data-revealed='false'] .skills-group li {
+		animation-play-state: paused;
+	}
+
+	[data-revealed='true'] {
+		transition: opacity 450ms ease-out;
+	}
+}
+
+@media (prefers-reduced-motion: no-preference) and (any-pointer: coarse),
+	(prefers-reduced-motion: no-preference) and (hover: none) {
+	html {
+		scroll-behavior: smooth;
+	}
 }
 
 /* ─────────────────────────────────────────────

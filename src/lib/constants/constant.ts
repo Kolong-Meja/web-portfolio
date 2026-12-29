@@ -149,6 +149,7 @@ export const _achievedSkills = {
 		'Git',
 		'Github'
 	],
+	_p: ['Ms. Office', 'HTML', 'CSS', 'Javascript', 'PHP', 'MySQL', 'Git', 'Github', 'Canva'],
 	_t: [
 		'Java',
 		'Spring Framework',
@@ -157,8 +158,32 @@ export const _achievedSkills = {
 		'Javascript',
 		'Oracle SQL Developer',
 		'Git',
+		'Gitblit',
 		'Postman',
-		'Netbeans'
+		'SonarQube',
+		'Jenkins',
+		'Acunetix',
+		'Netbeans',
+		'Visual Studio Code',
+		'AHM Gen-UI'
+	],
+	_o: [
+		'Java',
+		'Spring Framework',
+		'HTML',
+		'CSS',
+		'Javascript',
+		'Oracle SQL Developer',
+		'Git',
+		'Gitblit',
+		'Postman',
+		'SonarQube',
+		'Jenkins',
+		'Acunetix',
+		'Netbeans',
+		'Visual Studio Code',
+		'AHM Gen-UI',
+		'Jira'
 	]
 };
 
@@ -239,11 +264,27 @@ export const _experiences: ExperienceEntry[] = [
 		skills: _achievedSkills._s
 	},
 	{
+		name: 'Perum Peruri',
+		title: 'Departemen Perencanaan dan Arsitektur TI ─ Internship',
+		project: 'N/A',
+		duration: 'Aug 2024 ─ Dec 2024 • 5 Months',
+		descriptionKey: 'content.experience.body.peruri.description',
+		skills: _achievedSkills._p
+	},
+	{
 		name: 'PT. Astra Honda Motor',
 		title: 'Junior Developer',
-		project: 'AHMAS (Astra Honda Management Assistant System)',
-		duration: () => computeOngoingDuration(2025, 7, 'Aug 2025'),
+		project: 'AHMAS (AHM Application System), AHM PASTI, AHM Workspace Portal',
+		duration: 'Jul 2025 ─ Jul 2026 • 13 Months',
 		descriptionKey: 'content.experience.body.ahm.description',
 		skills: _achievedSkills._t
+	},
+	{
+		name: 'PT. Astra Honda Motor',
+		title: 'SADev (System Analyst Developer)',
+		project: 'AHM PASTI',
+		duration: () => computeOngoingDuration(2026, 7, 'Jul 2026'),
+		descriptionKey: 'content.experience.body.ahm_second.description',
+		skills: _achievedSkills._o
 	}
 ];

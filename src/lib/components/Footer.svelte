@@ -33,7 +33,7 @@
 	const STACK = ['SvelteKit', 'TypeScript', 'Tailwind CSS', 'Three.js', 'GSAP'];
 
 	function scrollToTop() {
-		window.scrollTo({ top: 0, behavior: 'smooth' });
+		window.scrollTo({ top: 0 });
 	}
 
 	let now = $state(new Date());

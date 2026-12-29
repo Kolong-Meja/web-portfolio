@@ -13,7 +13,7 @@
 	let activeFilter = $state<string | null>(null);
 
 	const inviewOptions: Options = {
-		rootMargin: '-15%',
+		rootMargin: '120px 0px',
 		unobserveOnEnter: true
 	};
 
@@ -101,8 +101,8 @@
 >
 	<div class="relative z-10 container mx-auto">
 		<div id="projects" class="px-4 py-8 sm:px-5 sm:py-12 md:px-6 md:py-16 lg:px-7 lg:py-20 xl:px-8 xl:py-24">
-			{#if isInViewed}
-				<div class="mb-6 flex flex-col items-center gap-2 text-center sm:mb-8" in:fade={{ duration: 800 }}>
+			<div data-revealed={isInViewed}>
+				<div class="mb-6 flex flex-col items-center gap-2 text-center sm:mb-8">
 					<span class="font-inconsolata text-xs tracking-[0.3em] text-emerald-400/70 uppercase sm:text-sm">
 						// projects.ts
 					</span>
@@ -162,7 +162,7 @@
 						</div>
 					{/each}
 				</div>
-			{/if}
+			</div>
 		</div>
 	</div>
 </section>

@@ -65,7 +65,7 @@
 
 	<div
 		data-parallax-layer="description"
-		class="mt-3 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain pr-1"
+		class="mt-3 flex-1 overflow-x-hidden overflow-y-auto pr-1"
 	>
 		<ul class="space-y-1.5">
 			{#each props.contentDesc as desc, i (`${i}-${desc}`)}

@@ -107,7 +107,7 @@
 	<pre class="min-h-0 flex-1 overflow-hidden"><code
 			bind:this={codeEl}
 			id="code"
-			class="language-typescript block h-full overflow-x-auto overflow-y-auto overscroll-contain px-3 py-2 text-sm text-nowrap md:text-base"
+			class="language-typescript block h-full overflow-x-auto overflow-y-auto overscroll-x-contain px-3 py-2 text-sm text-nowrap md:text-base"
 		>{value}</code
 		></pre>
 </div>

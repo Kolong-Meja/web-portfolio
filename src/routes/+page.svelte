@@ -12,36 +12,30 @@
 	import ScrollSmoother from 'gsap/dist/ScrollSmoother';
 
 	const NAV_LINKS = ['about', 'skill', 'project', 'experience'] as const;
-	const MOBILE_QUERY = '(max-width: 767px)';
-	const DESKTOP_QUERY = '(min-width: 768px)';
 
 	onMount(() => {
-		gsap.registerPlugin(ScrollTrigger, ScrollSmoother);
-
-		ScrollTrigger.normalizeScroll({
-			allowNestedScroll: true,
-			type: 'touch,wheel'
-		});
-
 		let smoother: ScrollSmoother | undefined;
-		const mm = gsap.matchMedia();
-
-		mm.add({ isMobile: MOBILE_QUERY, isDesktop: DESKTOP_QUERY }, (context) => {
-			const { isMobile } = context.conditions as { isMobile: boolean };
-
+		const controller = new AbortController();
+		// Keep native momentum on touch screens, including tablets with a trackpad.
+		const desktop = window.matchMedia(
+			'(hover: hover) and (pointer: fine) and (not (any-pointer: coarse)) and (prefers-reduced-motion: no-preference)'
+		);
+		function syncScroll() {
+			if (!desktop.matches) {
+				smoother?.kill();
+				smoother = undefined;
+				return;
+			}
+			gsap.registerPlugin(ScrollTrigger, ScrollSmoother);
 			smoother = ScrollSmoother.create({
 				wrapper: '#smooth-wrapper',
 				content: '#smooth-content',
-				smooth: isMobile ? 0.6 : 0.8,
-				speed: 1,
-				effects: !isMobile,
-				smoothTouch: isMobile ? false : 0.1,
-				ignoreMobileResize: true
+				smooth: 0.55
 			});
-			return () => smoother?.kill();
-		});
+		}
+		desktop.addEventListener('change', syncScroll, { signal: controller.signal });
+		syncScroll();
 
-		const controller = new AbortController();
 		for (const name of NAV_LINKS) {
 			const buttons = document.querySelectorAll<HTMLButtonElement>(`.${name}-link`);
 			if (buttons.length === 0) {
@@ -52,14 +46,10 @@
 				button.addEventListener(
 					'click',
 					() => {
-						if (!smoother) return;
-						const targetSelector = `.${name}-section`;
-						const targetY = smoother.offset(targetSelector, 'center center');
-						gsap.to(smoother, {
-							scrollTop: Math.min(targetY, ScrollTrigger.maxScroll(window)),
-							duration: 1.8,
-							ease: 'power3.inOut'
-						});
+						const section = document.querySelector<HTMLElement>(`.${name}-section`);
+						if (!section) return;
+						if (smoother) smoother.scrollTo(section, true, 'top 64px');
+						else section.scrollIntoView({ block: 'start' });
 					},
 					{ signal: controller.signal }
 				);
@@ -68,9 +58,7 @@
 
 		return () => {
 			controller.abort();
-			mm.revert();
-			ScrollTrigger.normalizeScroll(false);
-			ScrollTrigger.getAll().forEach((trigger) => trigger.kill());
+			smoother?.kill();
 		};
 	});
 </script>
