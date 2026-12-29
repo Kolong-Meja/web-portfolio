@@ -6,7 +6,7 @@
 		fontSize: string;
 	};
 
-	export let props: MarqueeProps;
+	let { props }: { props: MarqueeProps } = $props();
 </script>
 
 <div class="font-space-grotesk absolute -bottom-1 overflow-hidden whitespace-nowrap">

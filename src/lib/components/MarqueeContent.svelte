@@ -4,7 +4,7 @@
 		fontSize: string;
 	};
 
-	export let props: MarqueeContentProps;
+	let { props }: { props: MarqueeContentProps } = $props();
 </script>
 
 <div class="flex">

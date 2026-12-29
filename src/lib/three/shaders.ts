@@ -34,7 +34,7 @@ export const orbVertexShader = `
 
     // Fade out right at the two poles, where every band would otherwise
     // pinch into a single point and read as a distracting spike.
-    float poleFade = smoothstep(0.0, 0.3, angle) * smoothstep(3.14159, 2.6, angle);
+    float poleFade = smoothstep(0.0, 0.3, angle) * (1.0 - smoothstep(2.6, 3.14159, angle));
 
     return band * poleFade;
   }
@@ -137,5 +137,6 @@ export const orbFragmentShader = `
     vec3 color = uBaseColor + rim + highlight + touchColor + waveColor;
 
     gl_FragColor = vec4(color, 1.0);
+    #include <colorspace_fragment>
   }
 `;

@@ -30,7 +30,9 @@ export class GlitchOrb {
 	private readonly camera: THREE.PerspectiveCamera;
 	private readonly mesh: THREE.Mesh;
 	private readonly material: THREE.ShaderMaterial;
-	private readonly clock: THREE.Clock;
+	private readonly sphere: THREE.Sphere;
+	private elapsed = 0;
+	private pointerActive = false;
 	private readonly raycaster = new THREE.Raycaster();
 
 	private hoverX = 0;
@@ -41,7 +43,6 @@ export class GlitchOrb {
 	private readonly pointerNdc = new THREE.Vector2(0, 0);
 	private readonly localTouchPoint = new THREE.Vector3();
 	private touchInfluence = 0;
-	private touchInfluenceTarget = 0;
 
 	private disposed = false;
 
@@ -51,12 +52,8 @@ export class GlitchOrb {
 		this.renderer = new THREE.WebGLRenderer({
 			canvas,
 			alpha: true,
-			antialias: true,
+			antialias: false,
 			powerPreference: 'low-power'
-		});
-		this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-		canvas.addEventListener('webglcontextlost', (event) => {
-			event.preventDefault();
 		});
 
 		this.scene = new THREE.Scene();
@@ -85,62 +82,51 @@ export class GlitchOrb {
 		this.mesh.position.y = opts.verticalOffset;
 		this.scene.add(this.mesh);
 
-		this.clock = new THREE.Clock();
-	}
-
-	static isSupported(): boolean {
-		try {
-			const canvas = document.createElement('canvas');
-			return !!(
-				window.WebGLRenderingContext &&
-				(canvas.getContext('webgl2') ?? canvas.getContext('webgl'))
-			);
-		} catch {
-			return false;
-		}
+		this.sphere = new THREE.Sphere(this.mesh.position, opts.radius);
 	}
 
 	resize(width: number, height: number): void {
 		if (this.disposed || width === 0 || height === 0) return;
 		this.camera.aspect = width / height;
+		this.camera.zoom = Math.min(1, this.camera.aspect);
 		this.camera.updateProjectionMatrix();
-		this.renderer.setSize(width, height, false);
+		const scale = Math.min(window.devicePixelRatio, 1.5, Math.sqrt(1200000 / (width * height)));
+		this.renderer.setSize(width * scale, height * scale, false);
 	}
 
 	setPointer(x: number, y: number): void {
+		this.pointerActive = true;
 		this.targetHoverX = x;
 		this.targetHoverY = y;
 		this.pointerNdc.set(x, y);
 	}
 
 	clearPointer(): void {
-		this.touchInfluenceTarget = 0;
+		this.pointerActive = false;
+		this.targetHoverX = this.targetHoverY = 0;
 	}
 
-	render(): void {
+	render(delta: number): void {
 		if (this.disposed) return;
-		const delta = this.clock.getDelta();
-		const elapsed = this.clock.elapsedTime;
+		this.elapsed += delta;
 
 		this.hoverX += (this.targetHoverX - this.hoverX) * Math.min(delta * 3, 1);
 		this.hoverY += (this.targetHoverY - this.hoverY) * Math.min(delta * 3, 1);
 
-		this.mesh.rotation.y = elapsed * 0.05 + this.hoverX * 0.3;
+		this.mesh.rotation.y = this.elapsed * 0.05 + this.hoverX * 0.3;
 		this.mesh.rotation.x = this.hoverY * 0.2;
-		this.mesh.updateMatrixWorld(true);
-
-		this.raycaster.setFromCamera(this.pointerNdc, this.camera);
-		const hits = this.raycaster.intersectObject(this.mesh, false);
-		if (hits.length > 0) {
-			this.mesh.worldToLocal(this.localTouchPoint.copy(hits[0].point));
-			this.touchInfluenceTarget = 1;
-		} else {
-			this.touchInfluenceTarget = 0;
+		let target = 0;
+		if (this.pointerActive) {
+			this.raycaster.setFromCamera(this.pointerNdc, this.camera);
+			const hit = this.raycaster.ray.intersectSphere(this.sphere, this.localTouchPoint);
+			if (hit) {
+				this.mesh.worldToLocal(hit);
+				target = 1;
+			}
 		}
-		this.touchInfluence +=
-			(this.touchInfluenceTarget - this.touchInfluence) * Math.min(delta * 6, 1);
+		this.touchInfluence += (target - this.touchInfluence) * Math.min(delta * 6, 1);
 
-		this.material.uniforms.uTime.value = elapsed;
+		this.material.uniforms.uTime.value = this.elapsed;
 		this.material.uniforms.uHoverX.value = this.hoverX;
 		this.material.uniforms.uHoverY.value = this.hoverY;
 		this.material.uniforms.uTouchPoint.value.copy(this.localTouchPoint);

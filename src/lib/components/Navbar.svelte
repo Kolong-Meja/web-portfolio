@@ -124,7 +124,7 @@
 	});
 </script>
 
-<svelte:window on:keydown={handleWindowKeydown} />
+<svelte:window onkeydown={handleWindowKeydown} />
 
 <svelte:head>
 	<script>
@@ -206,15 +206,14 @@
 				aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
 				onclick={() => (mobileMenuOpen = !mobileMenuOpen)}
 			>
-				<span class="hamburger__bar" class:is-open={mobileMenuOpen}></span>
-				<span class="hamburger__bar" class:is-open={mobileMenuOpen}></span>
-				<span class="hamburger__bar" class:is-open={mobileMenuOpen}></span>
+				<span class={['hamburger__bar', { 'is-open': mobileMenuOpen }]}></span>
+				<span class={['hamburger__bar', { 'is-open': mobileMenuOpen }]}></span>
+				<span class={['hamburger__bar', { 'is-open': mobileMenuOpen }]}></span>
 			</button>
 		</div>
 		<div
 			id="mobile-menu-panel"
-			class="mobile-panel md:hidden"
-			class:mobile-panel--open={mobileMenuOpen}
+			class={['mobile-panel md:hidden', { 'mobile-panel--open': mobileMenuOpen }]}
 			aria-hidden={!mobileMenuOpen}
 		>
 			<ul class="flex flex-col gap-1 px-4 pt-2 pb-4">

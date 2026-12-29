@@ -1,8 +1,6 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
-	export let status: number;
-	export let message: string;
-	export let pathname: string;
+	let { status, message, pathname }: { status: number; message: string; pathname: string } = $props();
 </script>
 
 <div

@@ -6,6 +6,7 @@
 
 	let canvas: HTMLCanvasElement;
 	let orbCanvas: HTMLCanvasElement;
+	let orbReady = $state(false);
 	let pointerX = 0;
 	let pointerY = 0;
 
@@ -36,31 +37,31 @@
 		const ctx = canvas.getContext('2d');
 		if (!ctx) return;
 
-		let animationId: number;
-		let particles: Particle[] = [];
+		let animationId = 0;
+		const particles: Particle[] = [];
+		let width = 0;
+		let height = 0;
 		let spawnAccumulator = 0;
 		let lastFrameTime = performance.now();
 
 		let orb: GlitchOrb | null = null;
-		const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+		const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+		let visible = false;
+		let disposed = false;
+		let attempted = false;
 
 		const initOrb = async () => {
-			if (prefersReducedMotion) return;
-			const { GlitchOrb: GlitchOrbClass } = await import('$lib/three/glitch-orb');
-			if (!GlitchOrbClass.isSupported()) return;
-			if (!orbCanvas) return;
-			orb = new GlitchOrbClass(orbCanvas, {
-				baseColor: '#0a0a0a',
-				rimColor: '#242424',
-				highlightColor: '#4a4a4a',
-				accentColor: '#34d399',
-				radius: 2.6,
-				verticalOffset: 0.35,
-				segments: 96
-			});
-			orb.resize(orbCanvas.offsetWidth, orbCanvas.offsetHeight);
+			attempted = true;
+			try {
+				if (!orbCanvas.getContext('webgl2', { alpha: true, powerPreference: 'low-power' })) return;
+				const { GlitchOrb } = await import('$lib/three/glitch-orb');
+				if (disposed) return;
+				orb = new GlitchOrb(orbCanvas);
+				orb.resize(width, height);
+			} catch (error) {
+				console.warn('Using CSS orb fallback', error);
+			}
 		};
-		void initOrb();
 
 		function spawnParticle(width: number, height: number): Particle {
 			return {
@@ -77,31 +78,29 @@
 		}
 
 		const resize = () => {
-			const dpr = Math.min(window.devicePixelRatio || 1, 2);
-			const width = canvas.offsetWidth;
-			const height = canvas.offsetHeight;
+			const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+			width = canvas.offsetWidth;
+			height = canvas.offsetHeight;
 			canvas.width = width * dpr;
 			canvas.height = height * dpr;
 			ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-			orb?.resize(orbCanvas.offsetWidth, orbCanvas.offsetHeight);
+			orb?.resize(width, height);
 		};
 		resize();
 
 		const draw = (now: number) => {
+			animationId = requestAnimationFrame(draw);
+			if (now - lastFrameTime < 1000 / 30 - 1) return;
 			const deltaMs = Math.min(now - lastFrameTime, 100);
 			lastFrameTime = now;
 			const deltaSeconds = deltaMs / 1000;
 
-			const width = canvas.offsetWidth;
-			const height = canvas.offsetHeight;
 			ctx.clearRect(0, 0, width, height);
 
-			if (!prefersReducedMotion) {
-				spawnAccumulator += deltaMs;
-				while (spawnAccumulator >= SPAWN_INTERVAL_MS && particles.length < MAX_PARTICLES) {
-					particles.push(spawnParticle(width, height));
-					spawnAccumulator -= SPAWN_INTERVAL_MS;
-				}
+			spawnAccumulator += deltaMs;
+			while (spawnAccumulator >= SPAWN_INTERVAL_MS && particles.length < MAX_PARTICLES) {
+				particles.push(spawnParticle(width, height));
+				spawnAccumulator -= SPAWN_INTERVAL_MS;
 			}
 
 			for (let i = particles.length - 1; i >= 0; i--) {
@@ -133,8 +132,10 @@
 				ctx.restore();
 			}
 
-			orb?.render();
-			animationId = requestAnimationFrame(draw);
+			if (orb) {
+				orb.render(deltaSeconds);
+				orbReady = true;
+			}
 		};
 
 		const handlePointerMove = (e: PointerEvent) => {
@@ -150,14 +151,37 @@
 			orb?.clearPointer();
 		};
 
-		animationId = requestAnimationFrame(draw);
-		window.addEventListener('resize', resize);
+		const syncAnimation = () => {
+			cancelAnimationFrame(animationId);
+			if (motion.matches) {
+				orbReady = false;
+				ctx.clearRect(0, 0, width, height);
+				return;
+			}
+			if (!visible || document.hidden) return;
+			if (!attempted) void initOrb();
+			lastFrameTime = performance.now();
+			animationId = requestAnimationFrame(draw);
+		};
+		const observer = new IntersectionObserver(([entry]) => {
+			visible = entry.isIntersecting;
+			syncAnimation();
+		});
+		observer.observe(canvas);
+		const sizes = new ResizeObserver(resize);
+		sizes.observe(canvas);
+		motion.addEventListener('change', syncAnimation);
+		document.addEventListener('visibilitychange', syncAnimation);
 		canvas.addEventListener('pointermove', handlePointerMove, { passive: true });
 		canvas.addEventListener('pointerleave', handlePointerLeave);
 
 		return () => {
 			cancelAnimationFrame(animationId);
-			window.removeEventListener('resize', resize);
+			disposed = true;
+			observer.disconnect();
+			sizes.disconnect();
+			motion.removeEventListener('change', syncAnimation);
+			document.removeEventListener('visibilitychange', syncAnimation);
 			canvas.removeEventListener('pointermove', handlePointerMove);
 			canvas.removeEventListener('pointerleave', handlePointerLeave);
 			orb?.dispose();
@@ -173,13 +197,15 @@
 	></div>
 
 	<div class="orb-glow pointer-events-none absolute inset-0 z-1" aria-hidden="true"></div>
+	{#if !orbReady}
+		<div class="orb-fallback pointer-events-none absolute z-1" aria-hidden="true"></div>
+	{/if}
 
-	<canvas bind:this={orbCanvas} class="pointer-events-none absolute inset-0 z-2 h-full w-full"></canvas>
+	<canvas bind:this={orbCanvas} style:visibility={orbReady ? 'visible' : 'hidden'} class="pointer-events-none absolute inset-0 z-2 h-full w-full"></canvas>
 
 	<canvas
 		bind:this={canvas}
 		class="absolute inset-0 z-3 h-full w-full"
-		style="mix-blend-mode: screen;"
 	></canvas>
 
 	<div class="pointer-events-none absolute inset-0 z-4 scanline-layer"></div>
@@ -254,6 +280,25 @@
 		);
 	}
 
+	.orb-fallback {
+		width: 81vmin;
+		aspect-ratio: 1;
+		top: 45%;
+		left: 50%;
+		translate: -50% -50%;
+		border-radius: 50%;
+		background: radial-gradient(circle at 65% 24%, #4a4a4a, transparent 15%),
+			radial-gradient(circle, #0a0a0a 55%, #111 64%, #242424 70%);
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.orb-fallback { animation: breathe 5s ease-in-out infinite alternate; }
+	}
+
+	@keyframes breathe {
+		to { transform: scale(1.035) rotate(8deg); }
+	}
+
 	.scanline-layer {
 		background: repeating-linear-gradient(
 			0deg,
@@ -263,16 +308,6 @@
 			rgba(52, 211, 153, 0.3) 2px
 		);
 		opacity: 0.06;
-		animation: scanline-drift 4s linear infinite;
-	}
-
-	@keyframes scanline-drift {
-		from {
-			transform: translateY(0);
-		}
-		to {
-			transform: translateY(2px);
-		}
 	}
 
 	.noise-layer {

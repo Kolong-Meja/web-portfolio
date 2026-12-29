@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import { fade, fly } from 'svelte/transition';
 	import { flip } from 'svelte/animate';
+	import { fromAction } from 'svelte/attachments';
 	import { inview } from 'svelte-inview';
 	import type { ObserverEventDetails, Options } from 'svelte-inview';
 	import { t } from '$lib/translations';
@@ -95,7 +96,7 @@
 
 <section
 	class="project-section dark:bg-soft-black font-hanken-grotesk relative max-h-full min-h-screen w-full max-w-full bg-black transition-colors duration-300 ease-in-out"
-	use:inview={inviewOptions}
+	{@attach fromAction(inview, () => inviewOptions)}
 	oninview_change={handleChange}
 >
 	<div class="relative z-10 container mx-auto">

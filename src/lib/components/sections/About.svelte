@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { fade } from 'svelte/transition';
+	import { fromAction } from 'svelte/attachments';
 	import { inview } from 'svelte-inview';
 	import { t } from '$lib/translations';
 	import type { ObserverEventDetails, Options } from 'svelte-inview';
@@ -45,7 +46,7 @@
 
 <section
 	class="about-section dark:bg-soft-black relative h-full max-h-full w-full max-w-full bg-black transition-colors duration-300 ease-in-out"
-	use:inview={options}
+	{@attach fromAction(inview, () => options)}
 	oninview_change={handleChange}
 >
 	<div id="about" class="relative z-10 container mx-auto">

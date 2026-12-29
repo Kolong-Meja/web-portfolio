@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { fromAction } from 'svelte/attachments';
 	import { tiltCard } from '$lib/actions/tilt-card';
 	import { magnetic } from '$lib/actions/magnetic';
 	import { toSlug } from '$lib/constants/constant';
@@ -28,7 +29,7 @@
 </script>
 
 <div
-	use:tiltCard
+	{@attach fromAction(tiltCard, () => ({}))}
 	class="project-card group bg-soft-black dark:bg-soft-dark relative h-full w-full overflow-hidden rounded-2xl border border-white/10 p-5 shadow-xl transition-[border-color,box-shadow] duration-300 ease-out hover:border-emerald-400/40 hover:shadow-[0_0_45px_-12px_rgba(16,185,129,0.35)] sm:p-6"
 	style="--spotlight-x: 50%; --spotlight-y: 50%;"
 >
@@ -79,7 +80,7 @@
 
 		<div class="mt-auto flex flex-row flex-wrap items-center gap-x-4 gap-y-2">
 			<a
-				use:magnetic
+				{@attach fromAction(magnetic, () => ({}))}
 				href={props.githubLink}
 				rel="external noopener noreferrer"
 				target="_blank"
@@ -98,7 +99,7 @@
 
 			{#if props.isDemoLinkExist}
 				<a
-					use:magnetic
+					{@attach fromAction(magnetic, () => ({}))}
 					href={props.demoLink}
 					rel="external noopener noreferrer"
 					target="_blank"

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { fade } from 'svelte/transition';
+	import { fromAction } from 'svelte/attachments';
 	import { inview } from 'svelte-inview';
 	import type { ObserverEventDetails, Options } from 'svelte-inview';
 	import { t } from '$lib/translations';
@@ -45,7 +46,7 @@
 
 <section
 	class="skill-section dark:bg-soft-black font-hanken-grotesk relative max-h-full min-h-screen w-screen max-w-full bg-black transition-colors duration-300 ease-in-out"
-	use:inview={inviewOptions}
+	{@attach fromAction(inview, () => inviewOptions)}
 	oninview_change={handleChange}
 >
 	<div id="skill" class="relative container mx-auto">
@@ -102,19 +103,6 @@
 </section>
 
 <style>
-	.skill-grid-backdrop {
-		position: absolute;
-		inset: 0;
-		z-index: 0;
-		pointer-events: none;
-		background-image:
-			linear-gradient(to right, rgba(52, 211, 153, 0.06) 1px, transparent 1px),
-			linear-gradient(to bottom, rgba(52, 211, 153, 0.06) 1px, transparent 1px);
-		background-size: 36px 36px;
-		mask-image: radial-gradient(ellipse 75% 55% at 50% 35%, black 35%, transparent 100%);
-		-webkit-mask-image: radial-gradient(ellipse 75% 55% at 50% 35%, black 35%, transparent 100%);
-	}
-
 	.cursor-blink {
 		display: inline-block;
 		width: 0.5em;

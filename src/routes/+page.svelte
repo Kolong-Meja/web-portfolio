@@ -32,8 +32,8 @@
 			smoother = ScrollSmoother.create({
 				wrapper: '#smooth-wrapper',
 				content: '#smooth-content',
-				smooth: isMobile ? 0.6 : 2.8,
-				speed: isMobile ? 1 : 0.3,
+				smooth: isMobile ? 0.6 : 0.8,
+				speed: 1,
 				effects: !isMobile,
 				smoothTouch: isMobile ? false : 0.1,
 				ignoreMobileResize: true
