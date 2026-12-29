@@ -2,11 +2,8 @@
 	import { DarkSignature } from '$lib';
 	import { onMount } from 'svelte';
 	import { t } from '$lib/translations';
-	import type { GlitchOrb } from '$lib/three/glitch-orb';
 
 	let canvas: HTMLCanvasElement;
-	let orbCanvas: HTMLCanvasElement;
-	let orbReady = $state(false);
 	let pointerX = 0;
 	let pointerY = 0;
 
@@ -42,26 +39,11 @@
 		let width = 0;
 		let height = 0;
 		let spawnAccumulator = 0;
-		let lastFrameTime = performance.now();
+		let lastParticleTime = 0;
+		let pointer: PointerEvent | null = null;
 
-		let orb: GlitchOrb | null = null;
 		const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
 		let visible = false;
-		let disposed = false;
-		let attempted = false;
-
-		const initOrb = async () => {
-			attempted = true;
-			try {
-				if (!orbCanvas.getContext('webgl2', { alpha: true, powerPreference: 'low-power' })) return;
-				const { GlitchOrb } = await import('$lib/three/glitch-orb');
-				if (disposed) return;
-				orb = new GlitchOrb(orbCanvas);
-				orb.resize(width, height);
-			} catch (error) {
-				console.warn('Using CSS orb fallback', error);
-			}
-		};
 
 		function spawnParticle(width: number, height: number): Particle {
 			return {
@@ -78,21 +60,16 @@
 		}
 
 		const resize = () => {
-			const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+			const dpr = Math.min(window.devicePixelRatio || 1, 1.25);
 			width = canvas.offsetWidth;
 			height = canvas.offsetHeight;
 			canvas.width = width * dpr;
 			canvas.height = height * dpr;
 			ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-			orb?.resize(width, height);
 		};
 		resize();
 
-		const draw = (now: number) => {
-			animationId = requestAnimationFrame(draw);
-			if (now - lastFrameTime < 1000 / 30 - 1) return;
-			const deltaMs = Math.min(now - lastFrameTime, 100);
-			lastFrameTime = now;
+		const drawParticles = (deltaMs: number) => {
 			const deltaSeconds = deltaMs / 1000;
 
 			ctx.clearRect(0, 0, width, height);
@@ -131,36 +108,36 @@
 				ctx.fillText(p.text, p.x, p.y);
 				ctx.restore();
 			}
-
-			if (orb) {
-				orb.render(deltaSeconds);
-				orbReady = true;
-			}
 		};
 
-		const handlePointerMove = (e: PointerEvent) => {
-			const rect = canvas.getBoundingClientRect();
-			pointerX = e.clientX - rect.left;
-			pointerY = e.clientY - rect.top;
-			const nx = (pointerX / rect.width) * 2 - 1;
-			const ny = -((pointerY / rect.height) * 2 - 1);
-			orb?.setPointer(nx, ny);
+		const draw = (now: number) => {
+			animationId = requestAnimationFrame(draw);
+			if (now - lastParticleTime < 1000 / 30 - 1) return;
+			if (pointer) {
+				const rect = canvas.getBoundingClientRect();
+				pointerX = pointer.clientX - rect.left;
+				pointerY = pointer.clientY - rect.top;
+			}
+			drawParticles(Math.min(now - lastParticleTime, 100));
+			lastParticleTime = now;
+		};
+
+		const handlePointerMove = (event: PointerEvent) => {
+			pointer = event;
 		};
 
 		const handlePointerLeave = () => {
-			orb?.clearPointer();
+			pointer = null;
 		};
 
 		const syncAnimation = () => {
 			cancelAnimationFrame(animationId);
 			if (motion.matches) {
-				orbReady = false;
 				ctx.clearRect(0, 0, width, height);
 				return;
 			}
 			if (!visible || document.hidden) return;
-			if (!attempted) void initOrb();
-			lastFrameTime = performance.now();
+			lastParticleTime = performance.now();
 			animationId = requestAnimationFrame(draw);
 		};
 		const observer = new IntersectionObserver(([entry]) => {
@@ -174,34 +151,27 @@
 		document.addEventListener('visibilitychange', syncAnimation);
 		canvas.addEventListener('pointermove', handlePointerMove, { passive: true });
 		canvas.addEventListener('pointerleave', handlePointerLeave);
+		canvas.addEventListener('pointercancel', handlePointerLeave);
 
 		return () => {
 			cancelAnimationFrame(animationId);
-			disposed = true;
 			observer.disconnect();
 			sizes.disconnect();
 			motion.removeEventListener('change', syncAnimation);
 			document.removeEventListener('visibilitychange', syncAnimation);
 			canvas.removeEventListener('pointermove', handlePointerMove);
 			canvas.removeEventListener('pointerleave', handlePointerLeave);
-			orb?.dispose();
+			canvas.removeEventListener('pointercancel', handlePointerLeave);
 		};
 	});
 </script>
 
 <div
-	class="dark:bg-soft-black relative flex min-h-screen w-screen max-w-full items-center justify-center overflow-hidden bg-black transition-colors duration-300 ease-in-out"
+	class="hero dark:bg-soft-black relative flex min-h-screen w-screen max-w-full items-center justify-center overflow-hidden bg-black transition-colors duration-300 ease-in-out"
 >
 	<div
 		class="pointer-events-none absolute inset-0 z-0 bg-[linear-gradient(to_right,#34d3990d_1px,transparent_1px),linear-gradient(to_bottom,#34d3990d_1px,transparent_1px)] mask-[radial-gradient(ellipse_70%_60%_at_50%_30%,#000_30%,transparent_100%)] bg-size-[36px_36px]"
 	></div>
-
-	<div class="orb-glow pointer-events-none absolute inset-0 z-1" aria-hidden="true"></div>
-	{#if !orbReady}
-		<div class="orb-fallback pointer-events-none absolute z-1" aria-hidden="true"></div>
-	{/if}
-
-	<canvas bind:this={orbCanvas} style:visibility={orbReady ? 'visible' : 'hidden'} class="pointer-events-none absolute inset-0 z-2 h-full w-full"></canvas>
 
 	<canvas
 		bind:this={canvas}
@@ -269,34 +239,6 @@
 			opacity: 1;
 			transform: scale(1) translateY(0);
 		}
-	}
-
-	.orb-glow {
-		background: radial-gradient(
-			38rem circle at 50% 46%,
-			rgba(52, 211, 153, 0.12) 0%,
-			rgba(52, 211, 153, 0.04) 40%,
-			transparent 70%
-		);
-	}
-
-	.orb-fallback {
-		width: 81vmin;
-		aspect-ratio: 1;
-		top: 45%;
-		left: 50%;
-		translate: -50% -50%;
-		border-radius: 50%;
-		background: radial-gradient(circle at 65% 24%, #4a4a4a, transparent 15%),
-			radial-gradient(circle, #0a0a0a 55%, #111 64%, #242424 70%);
-	}
-
-	@media (prefers-reduced-motion: no-preference) {
-		.orb-fallback { animation: breathe 5s ease-in-out infinite alternate; }
-	}
-
-	@keyframes breathe {
-		to { transform: scale(1.035) rotate(8deg); }
 	}
 
 	.scanline-layer {

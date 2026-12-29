@@ -18,7 +18,7 @@ const DEFAULTS = {
 	accentColor: '#34d399',
 	radius: 2.6,
 	verticalOffset: 0.35,
-	segments: 96
+	segments: 80
 } satisfies Required<GlitchOrbOptions>;
 
 const VERTICAL_FOV_DEG = 35;
@@ -30,10 +30,15 @@ export class GlitchOrb {
 	private readonly camera: THREE.PerspectiveCamera;
 	private readonly mesh: THREE.Mesh;
 	private readonly material: THREE.ShaderMaterial;
-	private readonly sphere: THREE.Sphere;
+	private readonly deep = new THREE.Color();
+	private readonly crest = new THREE.Color();
+	private side = 0;
+	private resolution = 1;
+	private sampleTime = 0;
+	private frames = 0;
+	private readonly radius: number;
 	private elapsed = 0;
 	private pointerActive = false;
-	private readonly raycaster = new THREE.Raycaster();
 
 	private hoverX = 0;
 	private hoverY = 0;
@@ -41,8 +46,9 @@ export class GlitchOrb {
 	private targetHoverY = 0;
 
 	private readonly pointerNdc = new THREE.Vector2(0, 0);
-	private readonly localTouchPoint = new THREE.Vector3();
 	private touchInfluence = 0;
+	private readonly ripples = Array.from({ length: 6 }, () => new THREE.Vector3(0, 0, -2));
+	private lastRipple = 0;
 
 	private disposed = false;
 
@@ -63,17 +69,18 @@ export class GlitchOrb {
 
 		const geometry = new THREE.SphereGeometry(opts.radius, opts.segments, opts.segments);
 		this.material = new THREE.ShaderMaterial({
+			defines: { RIPPLE_COUNT: this.ripples.length },
 			vertexShader: orbVertexShader,
 			fragmentShader: orbFragmentShader,
 			uniforms: {
 				uTime: { value: 0 },
-				uHoverX: { value: 0 },
-				uHoverY: { value: 0 },
+				uResolution: { value: 1 },
+				uRipples: { value: this.ripples },
 				uBaseColor: { value: new THREE.Color(opts.baseColor) },
 				uRimColor: { value: new THREE.Color(opts.rimColor) },
 				uHighlightColor: { value: new THREE.Color(opts.highlightColor) },
-				uAccentColor: { value: new THREE.Color(opts.accentColor) }, // ← baru
-				uTouchPoint: { value: new THREE.Vector3(0, 0, 0) },
+				uAccentColor: { value: new THREE.Color(opts.accentColor) },
+				uPointer: { value: this.pointerNdc },
 				uTouchInfluence: { value: 0 }
 			}
 		});
@@ -82,19 +89,46 @@ export class GlitchOrb {
 		this.mesh.position.y = opts.verticalOffset;
 		this.scene.add(this.mesh);
 
-		this.sphere = new THREE.Sphere(this.mesh.position, opts.radius);
+		this.radius = opts.radius;
+		this.deep.set(opts.baseColor);
+		this.crest.set(opts.highlightColor);
+	}
+
+	setPalette(deep: string, crest: string): void {
+		this.deep.set(deep);
+		this.crest.set(crest);
+		if (!this.elapsed) {
+			this.material.uniforms.uBaseColor.value.copy(this.deep);
+			this.material.uniforms.uHighlightColor.value.copy(this.crest);
+		}
 	}
 
 	resize(width: number, height: number): void {
 		if (this.disposed || width === 0 || height === 0) return;
-		this.camera.aspect = width / height;
-		this.camera.zoom = Math.min(1, this.camera.aspect);
-		this.camera.updateProjectionMatrix();
-		const scale = Math.min(window.devicePixelRatio, 1.5, Math.sqrt(1200000 / (width * height)));
-		this.renderer.setSize(width * scale, height * scale, false);
+		this.side = Math.min(width, height);
+		const style = this.renderer.domElement.style;
+		style.width = style.height = `${this.side}px`;
+		this.updateResolution();
+	}
+
+	private updateResolution(): void {
+		const pixels = Math.round(Math.min(this.side * window.devicePixelRatio, 1024) * this.resolution);
+		this.renderer.setSize(pixels, pixels, false);
+		this.material.uniforms.uResolution.value = pixels;
 	}
 
 	setPointer(x: number, y: number): void {
+		// Include the moving rim; the fragment shader clips the light to the actual silhouette.
+		const scale = this.camera.projectionMatrix.elements[5] / CAMERA_DISTANCE;
+		if (Math.hypot(x, y - this.mesh.position.y * scale) > (this.radius + 0.42) * scale) {
+			this.clearPointer();
+			return;
+		}
+		const last = this.ripples[this.lastRipple];
+		if (!this.pointerActive || (this.elapsed - last.z >= 0.24 && Math.hypot(x - last.x, y - last.y) > 0.035)) {
+			this.lastRipple = (this.lastRipple + 1) % this.ripples.length;
+			this.ripples[this.lastRipple].set(x, y, this.elapsed);
+		}
 		this.pointerActive = true;
 		this.targetHoverX = x;
 		this.targetHoverY = y;
@@ -109,27 +143,32 @@ export class GlitchOrb {
 	render(delta: number): void {
 		if (this.disposed) return;
 		this.elapsed += delta;
+		// Reduce fill cost under sustained load, not after a single slow frame.
+		this.sampleTime += delta;
+		this.frames++;
+		if (this.sampleTime >= 1.5) {
+			const fps = this.frames / this.sampleTime;
+			const next = fps < 48 ? Math.max(0.55, this.resolution - 0.15)
+				: fps > 58 ? Math.min(1, this.resolution + 0.05) : this.resolution;
+			if (next !== this.resolution) {
+				this.resolution = next;
+				this.updateResolution();
+			}
+			this.frames = this.sampleTime = 0;
+		}
 
 		this.hoverX += (this.targetHoverX - this.hoverX) * Math.min(delta * 3, 1);
 		this.hoverY += (this.targetHoverY - this.hoverY) * Math.min(delta * 3, 1);
 
 		this.mesh.rotation.y = this.elapsed * 0.05 + this.hoverX * 0.3;
 		this.mesh.rotation.x = this.hoverY * 0.2;
-		let target = 0;
-		if (this.pointerActive) {
-			this.raycaster.setFromCamera(this.pointerNdc, this.camera);
-			const hit = this.raycaster.ray.intersectSphere(this.sphere, this.localTouchPoint);
-			if (hit) {
-				this.mesh.worldToLocal(hit);
-				target = 1;
-			}
-		}
-		this.touchInfluence += (target - this.touchInfluence) * Math.min(delta * 6, 1);
+		const target = this.pointerActive ? 1 : 0;
+		this.touchInfluence += (target - this.touchInfluence) * (1 - Math.exp(-delta * 10));
 
 		this.material.uniforms.uTime.value = this.elapsed;
-		this.material.uniforms.uHoverX.value = this.hoverX;
-		this.material.uniforms.uHoverY.value = this.hoverY;
-		this.material.uniforms.uTouchPoint.value.copy(this.localTouchPoint);
+		const blend = 1 - Math.exp(-delta * 12);
+		this.material.uniforms.uBaseColor.value.lerp(this.deep, blend);
+		this.material.uniforms.uHighlightColor.value.lerp(this.crest, blend);
 		this.material.uniforms.uTouchInfluence.value = this.touchInfluence;
 
 		this.renderer.render(this.scene, this.camera);
