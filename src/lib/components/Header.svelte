@@ -2,6 +2,7 @@
 	import { DarkSignature } from '$lib';
 	import { onMount } from 'svelte';
 	import { t } from '$lib/translations';
+	import HeaderCodeScene from './HeaderCodeScene.svelte';
 
 	let canvas: HTMLCanvasElement;
 	let pointerX = 0;
@@ -199,6 +200,8 @@
 			</p>
 		</div>
 	</div>
+
+	<HeaderCodeScene />
 
 	<span class="hud-corner hud-corner--tl" aria-hidden="true"></span>
 	<span class="hud-corner hud-corner--tr" aria-hidden="true"></span>
